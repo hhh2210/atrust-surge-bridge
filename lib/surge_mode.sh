@@ -101,11 +101,11 @@ hitsz_wait_until_ready() {
       fi
       if [[ "${form_checks}" -ge "${reveal_checks}" ]]; then
         printf 'The CAS login form is waiting for input; opening loopback-only noVNC...\n'
-        hitsz_open_login
+        hitsz_open_login reveal
         opened=1
       elif [[ "${i}" -ge "${open_attempt}" ]]; then
         printf 'Trusted-terminal renewal needs attention; opening loopback-only noVNC...\n'
-        hitsz_open_login
+        hitsz_open_login reveal
         opened=1
       fi
     fi
@@ -230,7 +230,7 @@ hitsz_open_login() {
     printf 'noVNC is offline; run hitsz up first.\n' >&2
     return 1
   }
-  if ! hitsz_vpn_ready && ! login_browser_running; then
+  if [[ "${1:-trigger}" != reveal ]] && ! hitsz_vpn_ready && ! login_browser_running; then
     trigger_atrust_login ||
       printf 'WARNING: could not reopen the guarded aTrust login flow.\n' >&2
   fi
