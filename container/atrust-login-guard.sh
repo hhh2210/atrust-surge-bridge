@@ -92,6 +92,20 @@ atrust_dismiss_idle_logout() {
     xdotool mousemove --window "${target}" "${click_x}" "${click_y}" click 1
 }
 
+atrust_open_tray_icon() {
+  local window pid geometry
+  window="$(xdotool search --onlyvisible --class '^aTrustTray2$' 2>/dev/null)" || return 1
+  # Multiple matches produce multiple lines and must not select a click target.
+  [[ "${window}" =~ ^[0-9]+$ ]] || return 1
+  pid="$(xprop -id "${window}" _NET_WM_PID 2>/dev/null | sed -n 's/.* = //p')"
+  [[ "${pid}" =~ ^[0-9]+$ ]] || return 1
+  [[ "$(readlink -f "/proc/${pid}/exe")" == /usr/share/sangfor/aTrust/resources/bin/aTrustTray2 ]] || return 1
+  [[ "$(xprop -id "${window}" _XEMBED_INFO)" == *' = 0x0, 0x1' ]] || return 1
+  geometry="$(xdotool getwindowgeometry --shell "${window}")" || return 1
+  grep -qx 'WIDTH=24' <<<"${geometry}" && grep -qx 'HEIGHT=24' <<<"${geometry}" || return 1
+  xdotool mousemove --window "${window}" 12 12 click --repeat 2 1
+}
+
 atrust_find_login_target() {
   local wait_seconds="${ATRUST_CLICK_WAIT_SECONDS:-20}"
   local max_ocr_attempts="${ATRUST_LOGIN_MAX_OCR_ATTEMPTS:-3}"
@@ -103,7 +117,7 @@ atrust_find_login_target() {
   local base_crop_y="${ATRUST_LOGIN_CROP_Y:-336}"
   local base_crop_width="${ATRUST_LOGIN_CROP_WIDTH:-340}"
   local base_crop_height="${ATRUST_LOGIN_CROP_HEIGHT:-40}"
-  local attempt ocr_attempts=0 dismissed=0 window
+  local attempt ocr_attempts=0 dismissed=0 tray_opened=0 window
   local click_x click_y crop_x crop_y crop_width crop_height
   local screenshot button_region ocr
   local -a candidates=()
@@ -124,6 +138,10 @@ atrust_find_login_target() {
       candidates+=("${window}")
     done < <(xdotool search --onlyvisible --name '^aTrust$' 2>/dev/null || true)
 
+    if (( ${#candidates[@]} == 0 && tray_opened == 0 )) && atrust_open_tray_icon; then
+      tray_opened=1
+      printf 'Opened the aTrust client from its tray icon.\n'
+    fi
     if [[ "${#candidates[@]}" -ne 1 ]]; then
       sleep 1
       continue
