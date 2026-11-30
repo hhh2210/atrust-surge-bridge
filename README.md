@@ -106,6 +106,12 @@ hitsz status
 
 The TUI uses a compact color card in an interactive terminal. Set
 `NO_COLOR=1` or `HITSZ_PLAIN=1` for stable plain-text output.
+Startup output is streamed below the spinner, including VM startup, image
+checks, build/download progress, and login recovery. A matching image fingerprint
+skips building entirely; changed Dockerfile/container inputs require a rebuild,
+which can take several minutes on a slow package mirror. The CLI prints the
+reason for rebuilding and the elapsed build time. Generated VNC credentials are
+redacted from this progress output.
 
 ```text
 ╭───────────────────────────────────────╮

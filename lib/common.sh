@@ -169,20 +169,34 @@ atrust_image_current() {
 }
 
 build_atrust_image() {
-  local context_hash
+  local context_hash actual started
   context_hash="$(atrust_build_context_hash)" || context_hash=""
   if [[ "${HITSZ_FORCE_BUILD:-0}" != "1" ]] && atrust_image_current "${context_hash}"; then
     printf 'aTrust image is current (context %s); skipping build.\n' "${context_hash:0:12}"
     return 0
   fi
+  actual="$(docker_ctx image inspect \
+    -f "{{ index .Config.Labels \"${ATRUST_CONTEXT_LABEL}\" }}" \
+    "${ATRUST_IMAGE}" 2>/dev/null || true)"
+  if [[ "${HITSZ_FORCE_BUILD:-0}" == "1" ]]; then
+    printf 'Image rebuild explicitly requested (HITSZ_FORCE_BUILD=1).\n'
+  elif [[ -z "${actual}" || "${actual}" == '<no value>' ]]; then
+    printf 'No fingerprinted local image; building dependencies (this can take several minutes).\n'
+  else
+    printf 'Image inputs changed (%s → %s); rebuilding (this can take several minutes).\n' \
+      "${actual:0:12}" "${context_hash:0:12}"
+  fi
+  started="${SECONDS}"
   DOCKER_CONFIG="${DOCKER_CONFIG_DIR}" DOCKER_HOST="${DOCKER_SOCKET}" \
     docker-buildx build \
+      --progress plain \
       --platform linux/arm64 \
       --load \
       --tag "${ATRUST_IMAGE}" \
       --label "${ATRUST_CONTEXT_LABEL}=${context_hash}" \
       --build-arg "ATRUST_BASE=${ATRUST_BASE_IMAGE}" \
-      "${ROOT_DIR}"
+      "${ROOT_DIR}" || return $?
+  printf 'Image ready in %ss; unchanged inputs will skip the next build.\n' "$((SECONDS - started))"
 }
 
 wait_for_docker() {

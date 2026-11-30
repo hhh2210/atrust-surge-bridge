@@ -154,9 +154,20 @@ hitsz_ui_run_action() {
   local title="$1" script="$2" action="$3" log_file
   log_file="$(mktemp -t hitsz-ui.XXXXXX)"
 
-  # shellcheck disable=SC2016 # $1-$3 belong to the child bash process.
-  if gum spin --spinner dot --spinner.foreground "${HITSZ_UI_PURPLE}" \
-      --title "${title}" -- /bin/bash -c '"$1" "$2" >"$3" 2>&1' \
+  # Stream stages/build progress instead of hiding minutes of work behind 1/3.
+  # Redact the generated VNC credential before either displaying or saving it.
+  # pipefail preserves the action failure through the redaction/tee pipeline.
+  # shellcheck disable=SC2016 # $1-$3 and line belong to the child bash process.
+  if gum spin --show-output --spinner dot --spinner.foreground "${HITSZ_UI_PURPLE}" \
+      --title "${title}" -- /bin/bash -c '
+        set -o pipefail
+        "$1" "$2" 2>&1 | while IFS= read -r line || [[ -n "${line}" ]]; do
+          case "${line}" in
+            Password:*) printf "Password: <redacted; run hitsz login>\n" ;;
+            *) printf "%s\n" "${line}" ;;
+          esac
+        done | tee "$3"
+      ' \
       _ "${script}" "${action}" "${log_file}"; then
     rm -f "${log_file}"
     return 0

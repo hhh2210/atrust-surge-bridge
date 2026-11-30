@@ -14,9 +14,11 @@ if ! colima_running; then
 fi
 
 wait_for_docker
-printf 'Building/starting the pinned arm64 aTrust container...\n'
+printf 'Checking the pinned arm64 aTrust image...\n'
 build_atrust_image
+printf 'Starting the aTrust container...\n'
 compose up --detach --no-build --remove-orphans
+printf 'Waiting for the loopback VNC endpoint...\n'
 wait_for_port 5901
 
 printf '\naTrust is isolated inside Colima.\n'
