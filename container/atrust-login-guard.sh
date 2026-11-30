@@ -84,7 +84,7 @@ atrust_dismiss_idle_logout() {
     # Transient notices can have a different WM_CLASS from the login window.
     while IFS= read -r pid; do
       xdotool search --onlyvisible --pid "${pid}" 2>/dev/null || true
-    done < <(pgrep -x 'aTrustTray|aTrustTray2' || true)
+    done < <(pgrep -x 'aTrustTray2?' || true)
   )
   [[ -n "${target}" ]] || return 1
   xdotool windowraise "${target}" windowfocus "${target}" &&
