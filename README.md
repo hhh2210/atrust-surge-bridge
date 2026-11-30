@@ -279,6 +279,24 @@ Match final host 10.249.*
 Set `HITSZ_SSH_DEBUG=1` to print the selected path. The default direct probe
 timeout is two seconds and can be changed with `HITSZ_DIRECT_PROBE_TIMEOUT`.
 
+## Windows App / RDP
+
+The default rules cover JW, not every campus IP. Windows App connects to the PC
+IP directly and does not use the SSH `ProxyCommand`. For a PC that is reachable
+through aTrust but not directly, add an exact host rule before generic LAN
+`DIRECT` rules in your Surge profile (replace `<PC_IP>` with the actual IPv4):
+
+```ini
+IP-CIDR,<PC_IP>/32,HITSZ,no-resolve
+```
+
+Keep the PC name/IP and saved credentials in Windows App, with no RD Gateway
+unless your institution provides one. `hitsz up` selects the aTrust path for
+this rule; `hitsz down` returns it to `DIRECT`. Verify the rule's live selection
+and open the remote desktop: a TCP port check alone can succeed at Surge's local
+listener while the destination is unreachable. Add only verified PC hosts,
+rather than sending all private networks through aTrust.
+
 ## Login and persistence
 
 The login UI is available only on loopback:
